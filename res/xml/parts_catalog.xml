@@ -33,6 +33,11 @@
           android:fragment="org.lineageos.lineageparts.input.ButtonSettings"
           lineage:xmlRes="@xml/button_settings" />
 
+    <part android:key="unknownos_contributors"
+          android:title="@string/unknownos_contributors_title"
+          android:fragment="org.lineageos.lineageparts.contributors.UnknownOsContributorsFragment"
+          lineage:xmlRes="@xml/unknownos_contributors" />
+
     <part android:key="contributors"
           android:title="@string/contributors_cloud_fragment_title"
           android:fragment="org.lineageos.lineageparts.contributors.ContributorsCloudFragment"

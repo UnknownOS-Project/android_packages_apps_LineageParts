@@ -415,7 +415,8 @@
     <string name="network_traffic_disabled_clock">Η κίνηση δικτύου είναι απενεργοποιημένη λόγω της θέσης του ρολογιού</string>
     <string name="protected_apps_manager_title">Προστατευμένες εφαρμογές</string>
     <string name="protected_apps_manager_summary">Διαχειριστείτε ποιές εφαρμογές θα είναι κρυμμένες πίσω από ένα ασφαλές κλείδωμα</string>
-    <string name="contributors_cloud_fragment_title">Συνεισφέροντες</string>
+    <string name="contributors_cloud_fragment_title">Συνεισφέροντες LineageOS</string>
+    <string name="unknownos_contributors_title">Συνεισφέροντες UnknownOS</string>
     <string name="contributors_cloud_loading_message">Φόρτωση δεδομένων συνεισφερόντων\u2026</string>
     <string name="contributors_cloud_failed_message">Δεν είναι δυνατή η φόρτωση των δεδομένων συνεισφερόντων</string>
     <string name="contributor_info_menu">Πληροφορίες συνεισφερόντων</string>
