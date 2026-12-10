@@ -7,6 +7,7 @@
 package org.lineageos.lineageparts.sounds;
 
 import android.app.Activity;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -44,10 +45,20 @@ public class ChargingSoundsSettings
     // Used for power notification uri string if set to silent
     private static final String RINGTONE_SILENT_URI_STRING = "silent";
 
+    // UnknownOS: our own charging sound (vendor/unknown/sounds), same as the SettingsProvider
+    // default (def_charging_started_sound in the vendor/lineage overlay).
     private static final String DEFAULT_WIRED_CHARGING_SOUND =
-            "/product/media/audio/ui/ChargingStarted.ogg";
+            "/product/media/audio/ui/UnknownCharging.ogg";
     private static final String DEFAULT_WIRELESS_CHARGING_SOUND =
+            "/product/media/audio/ui/UnknownCharging.ogg";
+
+    // UnknownOS: the AOSP charging sounds, the defaults before UnknownOS Beta 2.
+    private static final String OLD_WIRED_CHARGING_SOUND =
+            "/product/media/audio/ui/ChargingStarted.ogg";
+    private static final String OLD_WIRELESS_CHARGING_SOUND =
             "/product/media/audio/ui/WirelessChargingStarted.ogg";
+    private static final String PREF_UNKNOWN_CHARGING_SOUNDS_MIGRATED =
+            "unknown_charging_sounds_migrated";
 
     // Request code for charging notification ringtone picker
     private static final int REQUEST_CODE_WIRED_CHARGING_SOUND = 1;
@@ -136,6 +147,57 @@ public class ChargingSoundsSettings
 
         updateChargingSounds(currentWiredChargingSound, false /* wireless */);
         updateChargingSounds(currentWirelessChargingSound, true /* wireless */);
+    }
+
+    /**
+     * UnknownOS: once, at boot. If a charging sound is still the old AOSP default, switch it to
+     * ours. This screen stores the default as a media URI as soon as it is opened, so a
+     * content://media/... value that points to the old file counts as the old default too.
+     * A sound the user picked is kept.
+     */
+    public static void migrateOldDefaults(@NonNull Context context) {
+        final android.content.SharedPreferences prefs =
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(context);
+        if (prefs.getBoolean(PREF_UNKNOWN_CHARGING_SOUNDS_MIGRATED, false)) {
+            return;
+        }
+        final boolean wired = migrateOldDefault(context, Settings.Global.CHARGING_STARTED_SOUND,
+                OLD_WIRED_CHARGING_SOUND, DEFAULT_WIRED_CHARGING_SOUND);
+        final boolean wireless = migrateOldDefault(context,
+                Settings.Global.WIRELESS_CHARGING_STARTED_SOUND,
+                OLD_WIRELESS_CHARGING_SOUND, DEFAULT_WIRELESS_CHARGING_SOUND);
+        if (wired && wireless) {
+            prefs.edit().putBoolean(PREF_UNKNOWN_CHARGING_SOUNDS_MIGRATED, true).apply();
+        }
+    }
+
+    /** Returns false if it could not decide yet (media not scanned), so it is tried again. */
+    private static boolean migrateOldDefault(Context context, String key, String oldPath,
+            String newPath) {
+        final ContentResolver resolver = context.getContentResolver();
+        final String value = Settings.Global.getString(resolver, key);
+        if (value == null || value.isEmpty()) {
+            return true;
+        }
+        String path = value;
+        if (value.startsWith(MediaStore.Audio.Media.INTERNAL_CONTENT_URI.toString() + "/")) {
+            try (Cursor cursor = resolver.query(Uri.parse(value),
+                    new String[] { MediaStore.Audio.Media.DATA }, null, null, null)) {
+                if (cursor == null) {
+                    return false;
+                }
+                if (!cursor.moveToFirst()) {
+                    return true;        // no such sound: leave it alone
+                }
+                path = cursor.getString(0);
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+        if (oldPath.equals(path)) {
+            Settings.Global.putString(resolver, key, newPath);
+        }
+        return true;
     }
 
     private Uri audioFileToUri(@NonNull Context context, String audioFile) {
